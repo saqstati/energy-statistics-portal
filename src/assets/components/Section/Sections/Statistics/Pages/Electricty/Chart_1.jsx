@@ -124,29 +124,20 @@ const Chart_1 = () => {
     const solarData = getDataByLegendCode(203); // Solar power
 
     return months
-      .map((month) => {
-        const hydro = hydroData?.[month.name_en] ?? 0;
-        const thermal = thermalData?.[month.name_en] ?? 0;
-        const wind = windData?.[month.name_en] ?? 0;
-        // For solar, only include if there's actual data, otherwise null
-        const solar = solarData?.[month.name_en] ?? null;
-
-        return {
-          name: language === "ge" ? month.name_ge : month.name_en,
-          [text[language].hydro]: hydro,
-          [text[language].thermal]: thermal,
-          [text[language].wind]: wind,
-          [text[language].solar]: solar,
-        };
-      })
       .filter(
-        (monthData) =>
-          monthData[text[language]?.hydro] > 0 ||
-          monthData[text[language]?.thermal] > 0 ||
-          monthData[text[language]?.wind] > 0 ||
-          (monthData[text[language]?.solar] !== null &&
-            monthData[text[language]?.solar] > 0)
-      );
+        (month) =>
+          hydroData?.[month.name_en] != null ||
+          thermalData?.[month.name_en] != null ||
+          windData?.[month.name_en] != null ||
+          solarData?.[month.name_en] != null
+      )
+      .map((month) => ({
+        name: language === "ge" ? month.name_ge : month.name_en,
+        [text[language].hydro]: hydroData?.[month.name_en] ?? 0,
+        [text[language].thermal]: thermalData?.[month.name_en] ?? 0,
+        [text[language].wind]: windData?.[month.name_en] ?? 0,
+        [text[language].solar]: solarData?.[month.name_en] ?? null,
+      }));
   }, [getDataByLegendCode, language, text, months]);
 
   const toggleBar = (key) => {

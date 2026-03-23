@@ -89,14 +89,11 @@ const Chart_3 = () => {
 
   // Transform the data for Recharts using language-specific keys
   const chartData = months
-    .map((month) => {
-      const value = data[0]?.[month.name_en] || 0;
-      return {
-        name: language === "ge" ? month.name_ge : month.name_en,
-        [text[language].value]: value,
-      };
-    })
-    .filter((entry) => entry[text[language].value] > 0);
+    .filter((month) => data[0]?.[month.name_en] != null)
+    .map((month) => ({
+      name: language === "ge" ? month.name_ge : month.name_en,
+      [text[language].value]: data[0]?.[month.name_en] ?? 0,
+    }));
 
   const CustomTooltip = ({ active, payload }) => {
     if (!active || !payload || !payload.length) return null;

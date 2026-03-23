@@ -57,7 +57,7 @@ const Chart_3 = () => {
   const getFilteredMonths = (rawdata) => {
     return months.filter((month) => {
       // keep month if at least one object has a non-null value
-      return rawdata.some((item) => item[month] !== null);
+      return rawdata.some((item) => item[month.name_en] != null);
     });
   };
 
@@ -102,7 +102,7 @@ const Chart_3 = () => {
   const filteredMonths = getFilteredMonths(rawdata);
   const chartData = filteredMonths.map((month) => ({
     name: language === "ge" ? month.name_ge : month.name_en,
-    [text[language].value]: data[0]?.[month.name_en] || 0,
+    [text[language].value]: data[0]?.[month.name_en] ?? 0,
   }));
 
   const CustomTooltip = ({ active, payload }) => {
