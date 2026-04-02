@@ -39,10 +39,10 @@ const SankeyChart = ({ info }) => {
       window.innerWidth < 768
         ? 10
         : window.innerWidth < 1200
-        ? 11
-        : window.innerWidth < 1500
-        ? 12
-        : 13;
+          ? 11
+          : window.innerWidth < 1500
+            ? 12
+            : 13;
 
     return (
       <g>
@@ -211,7 +211,7 @@ const SankeyChart = ({ info }) => {
       },
       { name_en: "Other", name_ge: "სხვა" },
     ],
-    []
+    [],
   );
 
   const minYear = 2013;
@@ -249,7 +249,9 @@ const SankeyChart = ({ info }) => {
   useEffect(() => {
     if (availableYears.length > 0) return; // Only run once
 
-    const currentYear = new Date().getFullYear(); // 2025
+    // const currentYear = new Date().getFullYear();
+
+    const currentYear = 2024;
 
     const discoverYears = async () => {
       const yearsWithData = [];
@@ -260,6 +262,7 @@ const SankeyChart = ({ info }) => {
           if (rawData && Array.isArray(rawData) && rawData.length > 0) {
             yearsWithData.push(y);
           }
+
           // If no data or error → skip this year (not included in dropdown)
         } catch (error) {
           console.warn(`${error.message} -  No data for year ${y}`);
@@ -303,7 +306,7 @@ const SankeyChart = ({ info }) => {
 
           // Find matching entry from nodeMap
           const nodeEntry = nodeMap.find(
-            (node) => node.name_en.toLowerCase().trim() === normalizedName
+            (node) => node.name_en.toLowerCase().trim() === normalizedName,
           );
 
           if (!nodeIndex.has(normalizedName)) {
@@ -362,7 +365,7 @@ const SankeyChart = ({ info }) => {
 
             // Anything else in column 201 is invalid
             console.warn(
-              `Skipping invalid supply entry: "${leftOrRightName}" → "${fuelName}" (${entry.value})`
+              `Skipping invalid supply entry: "${leftOrRightName}" → "${fuelName}" (${entry.value})`,
             );
           } else if (entry.column_name === 202) {
             // Expected: Fuel → Consumption (middle → right)
@@ -393,7 +396,7 @@ const SankeyChart = ({ info }) => {
               normalized === "imports "
             ) {
               console.warn(
-                `Skipping invalid consumption target: "${fuelName}" → "${leftOrRightName}" (${entry.value})`
+                `Skipping invalid consumption target: "${fuelName}" → "${leftOrRightName}" (${entry.value})`,
               );
               return;
             }

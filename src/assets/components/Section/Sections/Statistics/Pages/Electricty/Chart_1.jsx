@@ -15,6 +15,7 @@ import {
 import Download from "../../../../../Download/Download";
 import YearDropdown from "../../../../../YearDropdown/YearDropdown";
 import fetchDataWithMonthes from "../../../../../../fetchFunctions/fetchDataWithMonthes";
+import fetchLatestYear from "../../../../../../fetchFunctions/fetchLatestYear";
 
 const Chart_1 = () => {
   const text = useMemo(
@@ -36,12 +37,18 @@ const Chart_1 = () => {
         solar: "Solar Power Plant",
       },
     }),
-    []
+    [],
   );
 
   const [data, setData] = useState([]);
   const { language } = useParams();
-  const [year, setYear] = useState(2025);
+  const [year, setYear] = useState(null);
+
+  useEffect(() => {
+    fetchLatestYear().then((latestYear) => {
+      if (latestYear) setYear(latestYear);
+    });
+  }, []);
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
   const [activeKeys, setActiveKeys] = useState({
     [text[language]?.hydro]: true,
@@ -57,8 +64,8 @@ const Chart_1 = () => {
   }, []);
 
   const years = useMemo(
-    () => Array.from({ length: 2025 - 2018 + 1 }, (_, i) => 2018 + i),
-    []
+    () => Array.from({ length: 2026 - 2018 + 1 }, (_, i) => 2018 + i),
+    [],
   );
 
   const months = useMemo(
@@ -76,19 +83,21 @@ const Chart_1 = () => {
       { name_en: "Nov", name_ge: "ნოე" },
       { name_en: "Dec", name_ge: "დეკ" },
     ],
-    []
+    [],
   );
 
   const getDataByLegendCode = useCallback(
     (legendCode) => {
       return data.find((item) => item.legend_code === legendCode);
     },
-    [data]
+    [data],
   );
 
   useEffect(() => {
     const chartID = 7;
     const chartName = 43;
+
+    if (!year) return;
 
     const fetchData = async () => {
       try {
@@ -112,7 +121,7 @@ const Chart_1 = () => {
       (month) =>
         solarData[month.name_en] !== null &&
         solarData[month.name_en] !== undefined &&
-        solarData[month.name_en] > 0
+        solarData[month.name_en] > 0,
     );
   }, [getDataByLegendCode, months]);
 
@@ -129,7 +138,7 @@ const Chart_1 = () => {
           hydroData?.[month.name_en] != null ||
           thermalData?.[month.name_en] != null ||
           windData?.[month.name_en] != null ||
-          solarData?.[month.name_en] != null
+          solarData?.[month.name_en] != null,
       )
       .map((month) => ({
         name: language === "ge" ? month.name_ge : month.name_en,
@@ -190,7 +199,7 @@ const Chart_1 = () => {
 
     // Filter out null values from tooltip
     const validPayload = payload.filter(
-      ({ value }) => value !== null && value !== undefined && value > 0
+      ({ value }) => value !== null && value !== undefined && value > 0,
     );
 
     if (!validPayload.length) return null;
@@ -254,7 +263,8 @@ const Chart_1 = () => {
             windowWidth < 768
               ? { top: 15, right: 5, left: -10, bottom: 5 }
               : { top: 20, right: 30, left: 20, bottom: 5 }
-          }>
+          }
+          maxBarSize={150}>
           <XAxis
             dataKey="name"
             tickLine={false}
@@ -308,11 +318,13 @@ const Chart_1 = () => {
             />
           )}
 
-          <Brush
-            dataKey="name"
-            height={windowWidth < 768 ? 10 : windowWidth < 1200 ? 15 : 20} // Reduce height by half
-            stroke="#115EFE"
-          />
+          {chartData.length > 1 && (
+            <Brush
+              dataKey="name"
+              height={windowWidth < 768 ? 10 : windowWidth < 1200 ? 15 : 20}
+              stroke="#115EFE"
+            />
+          )}
         </BarChart>
       </ResponsiveContainer>
     </div>

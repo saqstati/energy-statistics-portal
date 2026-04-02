@@ -7,6 +7,10 @@ const YearDropdown = ({ years, year, setYear }) => {
   const dropdownRef = useRef(null); // Create a ref for the dropdown
   const [selectedYear, setSelectedYear] = useState(year); // Track the selected year
 
+  useEffect(() => {
+    if (year) setSelectedYear(year);
+  }, [year]);
+
   const handleToggle = () => {
     setOpen((prevOpen) => !prevOpen);
   };

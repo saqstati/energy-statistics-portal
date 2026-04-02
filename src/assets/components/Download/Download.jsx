@@ -86,7 +86,7 @@ const Download = ({
                   isSankey,
                   isConditioning,
                   isFiltered,
-                  twoFixed
+                  twoFixed,
                 );
                 setOpen(false);
               }}>
@@ -111,7 +111,7 @@ const Download = ({
                   isSankey,
                   isConditioning,
                   isFiltered,
-                  twoFixed
+                  twoFixed,
                 );
                 setOpen(false);
               }}>

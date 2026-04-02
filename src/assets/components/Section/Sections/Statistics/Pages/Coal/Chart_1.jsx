@@ -14,13 +14,21 @@ import {
 import Download from "../../../../../Download/Download";
 import YearDropdown from "../../../../../YearDropdown/YearDropdown";
 import fetchDataWithMonthes from "../../../../../../fetchFunctions/fetchDataWithMonthes";
+import fetchLatestYear from "../../../../../../fetchFunctions/fetchLatestYear";
 
 const Chart_1 = () => {
   const [data, setData] = useState([]);
   const { language } = useParams();
-  const [year, setYear] = useState(2025);
+  const [year, setYear] = useState(null);
+  const [latestYear, setLatestYear] = useState(null);
 
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+
+  useEffect(() => {
+    fetchLatestYear().then((y) => {
+      if (y) { setYear(y); setLatestYear(y); }
+    });
+  }, []);
 
   useEffect(() => {
     const handleResize = () => setWindowWidth(window.innerWidth);
@@ -31,8 +39,9 @@ const Chart_1 = () => {
   }, []);
 
   const years = useMemo(
-    () => Array.from({ length: 2025 - 2018 + 1 }, (_, i) => 2018 + i),
-    []
+    () =>
+      latestYear ? Array.from({ length: latestYear - 2018 + 1 }, (_, i) => 2018 + i) : [],
+    [latestYear]
   );
 
   const months = [
@@ -64,6 +73,8 @@ const Chart_1 = () => {
   };
 
   useEffect(() => {
+    if (!year) return;
+
     const chartID = 7;
     const chartName = 3;
 
@@ -159,7 +170,8 @@ const Chart_1 = () => {
             windowWidth < 768
               ? { top: 15, right: 5, left: -10, bottom: 5 }
               : { top: 20, right: 30, left: 20, bottom: 5 }
-          }>
+          }
+          maxBarSize={150}>
           <XAxis
             dataKey="name"
             tickLine={false}
@@ -185,11 +197,13 @@ const Chart_1 = () => {
             name={text[language].value}
             minPointSize={2}
           />
-          <Brush
-            dataKey="name" // The key to brush on (e.g., months or years)
-            height={windowWidth < 768 ? 10 : windowWidth < 1200 ? 15 : 20} // Reduce height by half
-            stroke="#115EFE" // Brush color
-          />
+          {chartData.length > 1 && (
+            <Brush
+              dataKey="name"
+              height={windowWidth < 768 ? 10 : windowWidth < 1200 ? 15 : 20}
+              stroke="#115EFE"
+            />
+          )}
         </BarChart>
       </ResponsiveContainer>
     </div>

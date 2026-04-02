@@ -21,11 +21,11 @@ const ChartWithFilters = ({ info }) => {
   const [vatID, setVatID] = useState(144);
   const [typeID, setTypeID] = useState(142);
   const [dataKeys, setDataKeys] = useState([]);
-  const [lastYear, setLastYear] = useState(2023);
+  const [lastYear, setLastYear] = useState(null);
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
 
   const [activeKeys, setActiveKeys] = useState(() =>
-    dataKeys.reduce((acc, key) => ({ ...acc, [key]: true }), {})
+    dataKeys.reduce((acc, key) => ({ ...acc, [key]: true }), {}),
   );
 
   // Language-specific "Not available" text
@@ -76,7 +76,7 @@ const ChartWithFilters = ({ info }) => {
 
   const years = useMemo(
     () => Array.from({ length: lastYear - 2018 + 1 }, (_, i) => 2018 + i),
-    [lastYear]
+    [lastYear],
   );
 
   useEffect(() => {
@@ -90,8 +90,8 @@ const ChartWithFilters = ({ info }) => {
             ...data.flatMap((obj) =>
               Object.keys(obj)
                 .filter((k) => k.startsWith("y_"))
-                .map((k) => +k.split("_")[2])
-            )
+                .map((k) => +k.split("_")[2]),
+            ),
           );
 
         const lastYear = getLastYear(rawData);
@@ -108,7 +108,7 @@ const ChartWithFilters = ({ info }) => {
 
         setDataKeys(newDataKeys);
         setActiveKeys(
-          newDataKeys.reduce((acc, key) => ({ ...acc, [key]: true }), {})
+          newDataKeys.reduce((acc, key) => ({ ...acc, [key]: true }), {}),
         );
         const result = [];
 
@@ -121,7 +121,7 @@ const ChartWithFilters = ({ info }) => {
 
           infoNames.forEach(({ code, name_en, name_ge }) => {
             const matchingRawData = rawData.find(
-              (data) => data.quantity === code && data.vat === vatID
+              (data) => data.quantity === code && data.vat === vatID,
             );
 
             const nameKey = language === "en" ? name_en : name_ge;
@@ -280,8 +280,8 @@ const ChartWithFilters = ({ info }) => {
                         {strValue.includes("_140")
                           ? "I-VI"
                           : strValue.includes("_141")
-                          ? "VII-XII"
-                          : ""}
+                            ? "VII-XII"
+                            : ""}
                       </text>
                     </g>
                   );
@@ -323,8 +323,8 @@ const ChartWithFilters = ({ info }) => {
                   value === notAvailableText
                     ? notAvailableText
                     : typeof value === "number"
-                    ? value.toFixed(2)
-                    : ""
+                      ? value.toFixed(2)
+                      : ""
                 }
                 tick={{
                   style: {
@@ -348,7 +348,7 @@ const ChartWithFilters = ({ info }) => {
                       entry[el] === notAvailableText ? null : entry[el]
                     }
                   />
-                ) : null
+                ) : null,
               )}
             </BarChart>
           </ResponsiveContainer>
