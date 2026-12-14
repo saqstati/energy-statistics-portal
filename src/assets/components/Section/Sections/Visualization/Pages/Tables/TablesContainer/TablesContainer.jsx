@@ -3,16 +3,21 @@ import { useParams } from "react-router-dom";
 import "./TablesContainer.scss";
 import TablesFilter from "./TablesFilter/TablesFilter";
 import TableDownloadBtn from "./TableDownloadBtn/TableDownloadBtn";
-import { useEffect, useState } from "react";
-import { useRef } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import fetchTableData from "../../../../../../../fetchFunctions/fetchTableData";
 
 const TablesContainer = ({ info }) => {
   const { language } = useParams();
-  const [data, setData] = useState(null);
-  const [year, setYear] = useState(2024); // Track the selected year
+  const [rawTableData, setRawTableData] = useState(null);
+  const [year, setYear] = useState(info.initialYear ?? 2024); // Track the selected year
   const [unit, setUnit] = useState(0); // Track the selected unit
   const [name, setName] = useState(null); // Track the selected name
+
+  const data = useMemo(() => {
+    if (!rawTableData) return null;
+    const targetTable = info.sourceTables[unit];
+    return rawTableData.filter((row) => row.source_table === targetTable);
+  }, [rawTableData, info.sourceTables, unit]);
 
   const [tableData, setTableData] = useState({
     rows: [],
@@ -29,6 +34,7 @@ const TablesContainer = ({ info }) => {
     };
 
     const container = containerRef.current;
+    if (!container) return;
     container.addEventListener("scroll", handleScroll);
 
     return () => {
@@ -95,20 +101,24 @@ const TablesContainer = ({ info }) => {
   const headerRef = useRef(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchData = async () => {
       try {
-        const rawData = await fetchTableData(info.name, year);
-        const filteredData = rawData.filter(
-          (row) => row.source_table === info.sourceTables[unit],
-        );
-
-        setData(filteredData);
+        const rawData = await fetchTableData(info.name, year, {
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) {
+          setRawTableData(rawData);
+        }
       } catch (error) {
-        console.log("Fetch error:", error);
+        if (error.name !== "AbortError") {
+          console.log("Fetch error:", error);
+        }
       }
     };
     fetchData();
-  }, [year, info.sourceTables, info.name, unit]);
+    return () => controller.abort();
+  }, [year, info.name]);
 
   useEffect(() => {
     if (data) {
@@ -166,38 +176,20 @@ const TablesContainer = ({ info }) => {
 
       rows = placeChildrenBelowParents(rows);
 
-      // --- EXTRA STEP: move "Other"/"სხვა" _b row to the end ---
-      const otherIndex = rows.findIndex(
-        (row) =>
-          row.sub_code?.endsWith("_b") && (row.name === "" || row.name === ""),
-      );
-
-      if (otherIndex !== -1) {
-        const [otherRow] = rows.splice(otherIndex, 1);
-
-        // also collect its children if any
-        const otherPrefix = otherRow.sub_code.split("_")[0];
-        const otherChildren = rows.filter(
-          (r) =>
-            r.sub_code?.startsWith(otherPrefix) && r.sub_code?.endsWith("_c"),
-        );
-
-        // remove children from current position
-        rows = rows.filter(
-          (r) =>
-            !(
-              r.sub_code?.startsWith(otherPrefix) && r.sub_code?.endsWith("_c")
-            ),
-        );
-
-        // push parent + children at the end
-        rows.push(otherRow, ...otherChildren);
-      }
-
       // Columns
       let columns = [
         ...new Set(data.map((item) => item[`item_name_${language}`])),
       ];
+      const placement = info.columnOrderAfter?.[language];
+      if (
+        placement &&
+        columns.includes(placement.target) &&
+        columns.includes(placement.after)
+      ) {
+        columns = columns.filter((col) => col !== placement.target);
+        const afterIndex = columns.indexOf(placement.after);
+        columns.splice(afterIndex + 1, 0, placement.target);
+      }
       const totalColumnName = language === "ge" ? "სულ" : "Total";
       if (columns.includes(totalColumnName)) {
         columns = columns
@@ -205,25 +197,27 @@ const TablesContainer = ({ info }) => {
           .concat(totalColumnName);
       }
 
-      // Values
+      // Values (O(N) lookup map instead of O(rows * cols * N) linear scans)
+      const valueLookup = new Map();
+      data.forEach((item) => {
+        const cellKey = `${item.sub_code}_${item[`object_name_${language}`]}_${item[`item_name_${language}`]}`;
+        if (!valueLookup.has(cellKey)) {
+          valueLookup.set(cellKey, item.number);
+        }
+      });
+
       const values = {};
       rows.forEach((row) => {
         const rowKey = `${row.sub_code}_${row.name}`;
         values[rowKey] = {};
         columns.forEach((column) => {
-          const item = data.find(
-            (item) =>
-              item.sub_code === row.sub_code &&
-              item[`object_name_${language}`] === row.name &&
-              item[`item_name_${language}`] === column,
-          );
-          values[rowKey][column] = item?.number || 0;
+          values[rowKey][column] = valueLookup.get(`${rowKey}_${column}`) || 0;
         });
       });
 
       setTableData({ rows, columns, values });
     }
-  }, [data, language]);
+  }, [data, language, info.columnOrderAfter]);
 
   const filteredRows = name
     ? tableData.rows.filter((row) => row.name === name)
@@ -240,6 +234,7 @@ const TablesContainer = ({ info }) => {
             <TablesFilter
               year={year}
               setYear={setYear}
+              maxYear={info.initialYear ?? 2024}
               unit={unit}
               setUnit={setUnit}
               name={name}
@@ -264,36 +259,26 @@ const TablesContainer = ({ info }) => {
           <tbody>
             {filteredRows.map((row) => {
               const rowKey = `${row.sub_code}_${row.name}`;
+              const isBoldRow = row.sub_code?.endsWith("b");
 
               return (
                 <tr key={rowKey}>
                   <td
                     style={{
-                      fontWeight: row.sub_code?.endsWith("b")
-                        ? "bold"
-                        : "normal",
-                      padding: row.sub_code?.endsWith("b")
-                        ? "10px"
-                        : "10px 10px 10px 20px",
-                    }}>
+                      fontWeight: isBoldRow ? "bold" : "normal",
+                      padding: isBoldRow ? "10px" : "10px 10px 10px 20px",
+                    }}
+                  >
                     {row.name}
                   </td>
                   {tableData.columns.map((column, colIndex) => (
                     <td
                       key={colIndex}
                       style={{
-                        fontWeight: data
-                          .find(
-                            (item) =>
-                              item.sub_code === row.sub_code &&
-                              item[`object_name_${language}`] === row.name &&
-                              item[`item_name_${language}`] === column,
-                          )
-                          ?.sub_code?.endsWith("b")
-                          ? "bold"
-                          : "normal",
-                      }}>
-                      {tableData.values[rowKey][column]}
+                        fontWeight: isBoldRow ? "bold" : "normal",
+                      }}
+                    >
+                      {tableData.values[rowKey]?.[column] ?? 0}
                     </td>
                   ))}
                 </tr>
@@ -303,11 +288,11 @@ const TablesContainer = ({ info }) => {
         </table>
       </div>
       <div className="units">
-        <h3>{unitHeader[`${language}`].header}</h3>
-        {unitsArray.map((unit, index) => (
+        <h3>{(unitHeader[language] || unitHeader.en).header}</h3>
+        {unitsArray.map((unitItem, index) => (
           <p key={index}>
-            <span>{unit[`name_${language}`]} </span>
-            <span>{unit[`unit_${language}`]}</span>
+            <span>{unitItem[`name_${language}`]} </span>
+            <span>{unitItem[`unit_${language}`]}</span>
           </p>
         ))}
       </div>

@@ -12,7 +12,11 @@ const TablesYearDropdown = ({ years, year, setYear, setParentOpen }) => {
   };
 
   useEffect(() => {
-    if (open) {
+    setSelectedYear(year);
+  }, [year]);
+
+  useEffect(() => {
+    if (open && dropdownRef.current) {
       const selectedElement =
         dropdownRef.current.querySelector(`.wrapper.selected`);
       if (selectedElement) {

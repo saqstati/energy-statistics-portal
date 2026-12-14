@@ -14,13 +14,19 @@ const TablesNameDropdown = ({ name, names, setName, setParentOpen }) => {
     setOpen((prevOpen) => !prevOpen);
   };
 
+  useEffect(() => {
+    setSelectedName(name);
+  }, [name]);
+
   // Deduplicate names by their "name" property (trimmed to avoid \r\n issues)
   const uniqueNames = Array.from(
-    new Set(names.map((item) => item.name.trim())),
-  ).map((uniqueName) => names.find((item) => item.name.trim() === uniqueName));
+    new Set(names.filter((item) => item?.name).map((item) => item.name.trim())),
+  ).map((uniqueName) =>
+    names.find((item) => item?.name?.trim() === uniqueName),
+  );
 
   useEffect(() => {
-    if (open) {
+    if (open && dropdownRef.current) {
       const selectedElement =
         dropdownRef.current.querySelector(`.wrapper.selected`);
       if (selectedElement) {

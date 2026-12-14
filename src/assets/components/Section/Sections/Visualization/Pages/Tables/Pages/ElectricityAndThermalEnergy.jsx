@@ -16,6 +16,17 @@ const ElectricityAndThermalEnergy = () => {
       "electricity_and_heat_unit",
     ],
     name: "electricityHeat",
+    initialYear: 2025,
+    columnOrderAfter: {
+      ge: {
+        target: "ქარისა და მზის ელექტროსადგურები",
+        after: "ჰიდროელექტროსადგურები",
+      },
+      en: {
+        target: "Wind and Solar Power Plants",
+        after: "Hydro Power Plants",
+      },
+    },
   };
 
   return <TablesContainer info={info} />;

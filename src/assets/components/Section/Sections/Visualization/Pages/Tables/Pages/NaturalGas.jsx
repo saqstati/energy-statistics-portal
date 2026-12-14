@@ -12,6 +12,7 @@ const NaturalGas = () => {
     },
     sourceTables: ["natural_gas_tj", "natural_gas_ktoe", "natural_gas_unit"],
     name: "naturalGas",
+    initialYear: 2025,
   };
 
   return <TablesContainer info={info} />;
