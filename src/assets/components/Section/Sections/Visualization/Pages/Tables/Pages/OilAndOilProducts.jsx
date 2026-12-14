@@ -16,6 +16,7 @@ const OilAndOilProducts = () => {
       "oil_and_oil_products_unit",
     ],
     name: "oil",
+    initialYear: 2025,
   };
 
   return <TablesContainer info={info} />;

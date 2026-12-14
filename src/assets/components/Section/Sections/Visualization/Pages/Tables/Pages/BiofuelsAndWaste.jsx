@@ -12,6 +12,7 @@ const BiofuelsAndWaste = () => {
     },
     sourceTables: ["biofuel_unit_tj", "biofuel_unit_ktoe", "biofuel_unit"],
     name: "biofuel",
+    initialYear: 2025,
   };
 
   return <TablesContainer info={info} />;

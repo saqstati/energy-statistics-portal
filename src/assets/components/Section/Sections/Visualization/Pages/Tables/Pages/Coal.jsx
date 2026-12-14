@@ -17,6 +17,7 @@ const Coal = () => {
       "api_object_items",
     ],
     name: "objects",
+    initialYear: 2025,
   };
 
   return <TablesContainer info={info} />;
