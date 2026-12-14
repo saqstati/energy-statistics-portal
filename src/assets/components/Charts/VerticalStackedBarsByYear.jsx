@@ -9,11 +9,22 @@ import {
   ResponsiveContainer,
   CartesianGrid,
   Brush,
+  Rectangle,
 } from "recharts";
 import Download from "../Download/Download";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import fetchDataWithCodes from "../../fetchFunctions/fetchDataWithCodes";
+
+// minPointSize keeps tiny positive values visible, but it also paints a sliver
+// for exact zeros. Skip those segments so a 0 category has no color.
+const renderStackedBar = (props) => {
+  const { value, payload, dataKey } = props;
+  const raw = payload?.[dataKey];
+  const amount = Array.isArray(value) ? value[1] - value[0] : value;
+  if (!amount && !raw) return null;
+  return <Rectangle {...props} />;
+};
 
 const VerticalStackedByYears = ({ info }) => {
   const { language } = useParams();
@@ -58,13 +69,23 @@ const VerticalStackedByYears = ({ info }) => {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchData = async () => {
       try {
-        const rawData = await fetchDataWithCodes(info.chartID);
+        const rawData = await fetchDataWithCodes(info.chartID, {
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(rawData) || rawData.length === 0) {
+          setAvailableYears([]);
+          setData([]);
+          setDataKeys([]);
+          return;
+        }
 
         // Extract available years dynamically from the data
         const yearKeys = Object.keys(rawData[0]).filter((key) =>
-          key.startsWith("y_")
+          key.startsWith("y_"),
         );
         const extractedYears = yearKeys
           .map((key) => parseInt(key.replace("y_", "")))
@@ -79,7 +100,7 @@ const VerticalStackedByYears = ({ info }) => {
             (item) =>
               item.name === info.chartName &&
               item.chart_id === info.chartID &&
-              item.name_ge !== "სულ"
+              item.name_ge !== "სულ",
           )
           .map((item) => ({
             ...item,
@@ -87,8 +108,8 @@ const VerticalStackedByYears = ({ info }) => {
               item.name_ge === "ქარის ელექტროსადგურები"
                 ? "ქარი"
                 : item.name_ge === "სხვა ბიტუმოვანი"
-                ? "სხვა ბიტუმოვანი ქვანახშირი"
-                : item.name_ge, // Default case
+                  ? "სხვა ბიტუმოვანი ქვანახშირი"
+                  : item.name_ge, // Default case
           }));
 
         // Sort filteredData so "Other" or "სხვა" always appears last, while others are sorted in descending order
@@ -147,22 +168,29 @@ const VerticalStackedByYears = ({ info }) => {
 
         setData(stackedData);
       } catch (error) {
-        console.log("Fetch error:", error);
-        setAvailableYears([]);
-        setData([]);
-        setDataKeys([]);
+        if (error.name !== "AbortError") {
+          console.log("Fetch error:", error);
+          setAvailableYears([]);
+          setData([]);
+          setDataKeys([]);
+        }
       }
     };
 
     fetchData();
+    return () => controller.abort();
   }, [language, info.chartID, info.chartName]);
 
   const CustomTooltip = ({ active, payload }) => {
     if (!active || !payload || !payload.length) return null;
+    const visiblePayload = payload.filter(
+      (entry) => !hiddenBars.has(entry.dataKey),
+    );
+    if (!visiblePayload.length) return null;
     return (
       <div className="custom-tooltip">
         <div className="tooltip-container">
-          {payload.map(({ name, value, color }, index) => {
+          {visiblePayload.map(({ name, value, color }, index) => {
             const displayName = name;
             return (
               <p key={`item-${index}`} className="text">
@@ -190,7 +218,8 @@ const VerticalStackedByYears = ({ info }) => {
             style={{
               cursor: "pointer",
               opacity: isActive ? 1 : 0.3,
-            }}>
+            }}
+          >
             <span style={{ color: info.colors[index] }}>■</span>
             {key}
           </p>
@@ -224,7 +253,8 @@ const VerticalStackedByYears = ({ info }) => {
                 windowWidth < 768
                   ? { top: 15, right: 5, left: -10, bottom: 5 }
                   : { top: 20, right: 30, left: 20, bottom: 5 }
-              }>
+              }
+            >
               <XAxis
                 dataKey="year"
                 tickLine={false}
@@ -250,17 +280,17 @@ const VerticalStackedByYears = ({ info }) => {
               <Tooltip content={CustomTooltip} />
               <Legend content={CustomLegend} />
               <CartesianGrid horizontal={false} strokeDasharray="3 3" />
-              {dataKeys.map((key, i) =>
-                hiddenBars.has(key) ? null : (
-                  <Bar
-                    key={key}
-                    dataKey={key}
-                    stackId="a"
-                    minPointSize={3}
-                    fill={info.colors[i]}
-                  />
-                )
-              )}
+              {dataKeys.map((key, i) => (
+                <Bar
+                  key={key}
+                  dataKey={key}
+                  stackId="a"
+                  hide={hiddenBars.has(key)}
+                  minPointSize={3}
+                  shape={renderStackedBar}
+                  fill={info.colors[i]}
+                />
+              ))}
               <Brush
                 dataKey="year"
                 height={windowWidth < 768 ? 10 : windowWidth < 1200 ? 15 : 20} // Reduce height by half

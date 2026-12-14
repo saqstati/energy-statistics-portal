@@ -163,9 +163,11 @@ const Svg6 = () => {
   );
 };
 
+let cachedResourcesData = null;
+
 const EnergyConsumption = () => {
   const { language } = useParams();
-  const [data, setData] = useState([]);
+  const [data, setData] = useState(cachedResourcesData || []);
 
   const widgets = useMemo(
     () => [
@@ -229,12 +231,16 @@ const EnergyConsumption = () => {
   );
 
   useEffect(() => {
+    if (cachedResourcesData) return;
+    const controller = new AbortController();
+
     const fetchData = async () => {
       try {
         const allData = await Promise.all(
           widgets.map(async (widget) => {
             const response = await fetch(
-              `${backEndUrl}/api/energyConsumptionBySector/${widget.legendCode}`
+              `${backEndUrl}/api/energyConsumptionBySector/${widget.legendCode}`,
+              { signal: controller.signal }
             );
 
             if (!response.ok) {
@@ -250,13 +256,17 @@ const EnergyConsumption = () => {
           })
         );
 
+        cachedResourcesData = allData;
         setData(allData);
       } catch (error) {
-        console.log("Fetch error:", error);
+        if (error.name !== "AbortError") {
+          console.log("Fetch error:", error);
+        }
       }
     };
 
     fetchData();
+    return () => controller.abort();
   }, [widgets]);
 
   return (
@@ -270,14 +280,16 @@ const EnergyConsumption = () => {
         );
 
         // Dynamically determine the last year from the data
-        const itemData = widgetData.data[0];
-        const yearKeys = Object.keys(itemData).filter((key) =>
-          key.startsWith("y_")
-        );
-        const years = yearKeys.map((key) => parseInt(key.slice(2), 10));
+        const itemData = widgetData.data?.[0];
+        if (!itemData) return null;
+        const years = Object.keys(itemData)
+          .filter((key) => key.startsWith("y_"))
+          .map((key) => parseInt(key.slice(2), 10))
+          .filter((y) => !isNaN(y));
+        if (years.length === 0) return null;
         const lastYear = Math.max(...years);
 
-        const value = itemData[`y_${lastYear}`];
+        const value = itemData[`y_${lastYear}`] ?? 0;
 
         return (
           <div className="widget-wrapper" key={index}>
@@ -289,7 +301,7 @@ const EnergyConsumption = () => {
               <h2>
                 <AnimatedNumber targetValue={value} duration={1000} />
               </h2>
-              <h3>{isNameInWidgets[`unit_${language}`]}</h3>
+              <h3>{isNameInWidgets?.[`unit_${language}`]}</h3>
             </div>
           </div>
         );

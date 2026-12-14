@@ -87,9 +87,11 @@ const Svg5 = () => {
   );
 };
 
+let cachedConsumptionData = null;
+
 const EnergyConsumption = () => {
   const { language } = useParams();
-  const [data, setData] = useState([]);
+  const [data, setData] = useState(cachedConsumptionData || []);
 
   const widgets = useMemo(
     () => [
@@ -118,7 +120,7 @@ const EnergyConsumption = () => {
         unit_en: "thousand tons",
       },
       {
-        name_ge: "ნავთოვპროდუქტები",
+        name_ge: "ნავთობპროდუქტები",
         name_en: "Oil and Petroleum Products",
         legendCode: 36,
         svg: <Svg4 />,
@@ -138,12 +140,16 @@ const EnergyConsumption = () => {
   );
 
   useEffect(() => {
+    if (cachedConsumptionData) return;
+    const controller = new AbortController();
+
     const fetchData = async () => {
       try {
         const allData = await Promise.all(
           widgets.map(async (widget) => {
             const response = await fetch(
-              `${backEndUrl}/api/energyConsumption/${widget.legendCode}`
+              `${backEndUrl}/api/energyConsumption/${widget.legendCode}`,
+              { signal: controller.signal }
             );
             if (!response.ok) throw new Error("Network response was not ok");
             const rawData = await response.json();
@@ -155,20 +161,25 @@ const EnergyConsumption = () => {
             };
           })
         );
+        cachedConsumptionData = allData;
         setData(allData);
       } catch (error) {
-        console.error("Fetch error:", error);
+        if (error.name !== "AbortError") {
+          console.error("Fetch error:", error);
+        }
       }
     };
 
     fetchData();
+    return () => controller.abort();
   }, [widgets]);
 
   return (
     <div className="widget-container">
       {data.map((widgetData, index) => {
         const currentName = widgetData[`name_${language}`];
-        const itemData = widgetData.data[0];
+        const itemData = widgetData.data?.[0];
+        if (!itemData) return null;
 
         // Find config for SVG and unit
         const widgetConfig = widgets.find(

@@ -88,9 +88,11 @@ const Svg5 = () => {
   );
 };
 
+let cachedProductionData = null;
+
 const EnergyProduction = ({ setLatestYear }) => {
   const { language } = useParams();
-  const [data, setData] = useState([]);
+  const [data, setData] = useState(cachedProductionData || []);
 
   const widgets = useMemo(
     () => [
@@ -139,12 +141,32 @@ const EnergyProduction = ({ setLatestYear }) => {
   );
 
   useEffect(() => {
+    const applyLatestYear = (allData) => {
+      const itemData = allData?.[0]?.data?.[0];
+      if (!itemData) return;
+      const years = Object.keys(itemData)
+        .filter((key) => key.startsWith("y_"))
+        .map((key) => parseInt(key.slice(2), 10))
+        .filter((y) => !isNaN(y));
+      if (years.length > 0) {
+        setLatestYear(Math.max(...years));
+      }
+    };
+
+    if (cachedProductionData) {
+      applyLatestYear(cachedProductionData);
+      return;
+    }
+
+    const controller = new AbortController();
+
     const fetchData = async () => {
       try {
         const allData = await Promise.all(
           widgets.map(async (widget) => {
             const response = await fetch(
-              `${backEndUrl}/api/energyProduction/${widget.legendCode}`
+              `${backEndUrl}/api/energyProduction/${widget.legendCode}`,
+              { signal: controller.signal }
             );
 
             if (!response.ok) {
@@ -159,23 +181,18 @@ const EnergyProduction = ({ setLatestYear }) => {
           })
         );
 
+        cachedProductionData = allData;
         setData(allData);
-
-        if (allData.length > 0 && allData[0].data.length > 0) {
-          const itemData = allData[0].data[0]; // Use first widget's first item
-          const yearKeys = Object.keys(itemData).filter((key) =>
-            key.startsWith("y_")
-          );
-          const years = yearKeys.map((key) => parseInt(key.slice(2), 10));
-          const lastYear = Math.max(...years);
-          setLatestYear(lastYear); // ← Now safe: inside useEffect
-        }
+        applyLatestYear(allData);
       } catch (error) {
-        console.log("Fetch error:", error);
+        if (error.name !== "AbortError") {
+          console.log("Fetch error:", error);
+        }
       }
     };
 
     fetchData();
+    return () => controller.abort();
   }, [widgets, setLatestYear]);
 
   return (
@@ -184,19 +201,22 @@ const EnergyProduction = ({ setLatestYear }) => {
         const currentName = widgetData[`name_${language}`];
 
         // Dynamically determine the last year from the data keys
-        const itemData = widgetData.data[0];
-        const yearKeys = Object.keys(itemData).filter((key) =>
-          key.startsWith("y_")
-        );
-        const years = yearKeys.map((key) => parseInt(key.slice(2), 10));
+        const itemData = widgetData.data?.[0];
+        if (!itemData) return null;
+        const years = Object.keys(itemData)
+          .filter((key) => key.startsWith("y_"))
+          .map((key) => parseInt(key.slice(2), 10))
+          .filter((y) => !isNaN(y));
+        if (years.length === 0) return null;
         const lastYear = Math.max(...years);
 
-        const value = itemData[`y_${lastYear}`];
-        const percentageChange = itemData[`growthRate_${lastYear}`];
+        const value = itemData[`y_${lastYear}`] ?? 0;
+        const percentageChange = Number(itemData[`growthRate_${lastYear}`] ?? 0);
 
         const isNameInWidgets = widgets.find(
           (widget) => widget[`name_${language}`] === currentName
         );
+        const isMultiplier = isNameInWidgets?.legendCode === 36;
 
         return (
           <div className="widget-wrapper" key={index}>
@@ -209,7 +229,7 @@ const EnergyProduction = ({ setLatestYear }) => {
               <h2>
                 <AnimatedNumber targetValue={value} duration={1000} />
               </h2>
-              <h3>{isNameInWidgets[`unit_${language}`]}</h3>
+              <h3>{isNameInWidgets?.[`unit_${language}`]}</h3>
             </div>
             <div className="bottom">
               <div className="left">
@@ -261,11 +281,12 @@ const EnergyProduction = ({ setLatestYear }) => {
                   )}
                 </p>
                 <p className={percentageChange > 0 ? "green" : "red"}>
+                  {isMultiplier && "x"}
                   <AnimatedNumber
                     targetValue={percentageChange.toFixed(1)}
                     duration={1000}
                   />
-                  %
+                  {!isMultiplier && "%"}
                 </p>
               </div>
               <span>

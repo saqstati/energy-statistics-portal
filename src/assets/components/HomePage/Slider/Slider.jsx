@@ -55,7 +55,8 @@ const Slider = () => {
           </div>
           <div className="slide">
             <h2>
-              {slides[currentIndex][`header_${language}`]} - {latestYear}
+              {slides[currentIndex][`header_${language}`]}
+              {latestYear ? ` - ${latestYear}` : ""}
             </h2>
           </div>
           <div className="navigation">
