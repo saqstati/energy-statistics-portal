@@ -1,8 +1,12 @@
-import Production from "./Pages/Production/Production";
-import Imports from "./Pages/Imports/Imports";
-import Exports from "./Pages/Exports/Exports";
-import FinalConsumption from "./Pages/FinalConsumption/FinalConsumption";
+import { lazy } from "react";
 import { Navigate } from "react-router-dom";
+
+const Production = lazy(() => import("./Pages/Production/Production"));
+const Imports = lazy(() => import("./Pages/Imports/Imports"));
+const Exports = lazy(() => import("./Pages/Exports/Exports"));
+const FinalConsumption = lazy(() =>
+  import("./Pages/FinalConsumption/FinalConsumption"),
+);
 
 const flowsRoutes = [
   {

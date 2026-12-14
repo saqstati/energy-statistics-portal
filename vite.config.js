@@ -8,4 +8,15 @@ export default defineConfig({
     host: "0.0.0.0", // Allow access from all network interfaces
     port: 3000, // Default port (you can change it if needed)
   },
+  build: {
+    cssCodeSplit: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "react-vendor": ["react", "react-dom", "react-router-dom"],
+          recharts: ["recharts"],
+        },
+      },
+    },
+  },
 });

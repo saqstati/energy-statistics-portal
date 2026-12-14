@@ -1,9 +1,13 @@
+import { lazy } from "react";
 import { Navigate } from "react-router-dom";
-import Heating from "./Heating/Heating";
-import Conditioning from "./Conditioning/Conditioning";
-import HotWater from "./HotWater/HotWater";
-import Cooking from "./Cooking/Cooking";
-import EnergyConsumption from "./EnergyConsumption/EnergyConsumption";
+
+const Heating = lazy(() => import("./Heating/Heating"));
+const Conditioning = lazy(() => import("./Conditioning/Conditioning"));
+const HotWater = lazy(() => import("./HotWater/HotWater"));
+const Cooking = lazy(() => import("./Cooking/Cooking"));
+const EnergyConsumption = lazy(() =>
+  import("./EnergyConsumption/EnergyConsumption"),
+);
 
 const consumptionRoutes = [
   { index: true, element: <Navigate to="heating" replace /> }, // ✅ Redirect only when no sub-route is provided

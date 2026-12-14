@@ -1,10 +1,10 @@
+import { lazy } from "react";
 import { Navigate } from "react-router-dom";
-import Electricity from "./Pages/Electricty/Electricity";
-import NaturalGas from "./Pages/NaturalGas/NaturalGas";
-import Coal from "./Pages/Coal/Coal";
-import OilProducts from "./Pages/OilProducts/OilProducts";
 
-// import OilProducts from "../Visualization/Pages/Resources/Pages/OilProducts/OilProducts";
+const Electricity = lazy(() => import("./Pages/Electricty/Electricity"));
+const NaturalGas = lazy(() => import("./Pages/NaturalGas/NaturalGas"));
+const Coal = lazy(() => import("./Pages/Coal/Coal"));
+const OilProducts = lazy(() => import("./Pages/OilProducts/OilProducts"));
 
 const statisticsRoutes = [
   { index: true, element: <Navigate to="electricity" replace /> }, // ✅ Redirect only when no sub-route is provided

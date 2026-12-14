@@ -1,9 +1,13 @@
-import ElectricityAndThermalEnergy from "./Pages/ElectricityAndThermalEnergy";
-import NaturalGas from "./Pages/NaturalGas";
-import Coal from "./Pages/Coal";
-import OilAndPetroleumProducts from "./Pages/OilAndOilProducts";
-import BiofuelsAndWaste from "./Pages/BiofuelsAndWaste";
+import { lazy } from "react";
 import { Navigate } from "react-router-dom";
+
+const ElectricityAndThermalEnergy = lazy(() =>
+  import("./Pages/ElectricityAndThermalEnergy"),
+);
+const NaturalGas = lazy(() => import("./Pages/NaturalGas"));
+const Coal = lazy(() => import("./Pages/Coal"));
+const OilAndPetroleumProducts = lazy(() => import("./Pages/OilAndOilProducts"));
+const BiofuelsAndWaste = lazy(() => import("./Pages/BiofuelsAndWaste"));
 
 const tableRoutes = [
   {
