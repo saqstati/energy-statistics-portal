@@ -1,5 +1,17 @@
 import * as XLSX from "xlsx";
 
+import sanitizeExcelCell from "./sanitizeExcelCell";
+
+const sanitizeAoa = (rows) =>
+  rows.map((row) => row.map((cell) => sanitizeExcelCell(cell)));
+
+const sanitizeJsonRows = (rows) =>
+  rows.map((row) =>
+    Object.fromEntries(
+      Object.entries(row).map(([k, v]) => [k, sanitizeExcelCell(v)]),
+    ),
+  );
+
 const downloadExcel = (
   data,
   fileName,
@@ -15,6 +27,8 @@ const downloadExcel = (
   isFiltered,
   twoFixed
 ) => {
+  if (!Array.isArray(data) || data.length === 0) return;
+
   const isGeorgian = language === "ge";
   const workbook = XLSX.utils.book_new();
 
@@ -51,15 +65,13 @@ const downloadExcel = (
       ),
     }));
 
-    const worksheet = XLSX.utils.json_to_sheet(modifiedData, {
+    const worksheet = XLSX.utils.json_to_sheet(sanitizeJsonRows(modifiedData), {
       header: [
         yearHeader,
         ...Object.keys(modifiedData[0]).filter((key) => key !== yearHeader),
       ],
     });
 
-    // Create a new workbook and append the worksheet
-    const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Sheet1");
 
     // Generate the Excel file and trigger the download
@@ -82,7 +94,7 @@ const downloadExcel = (
     ];
 
     // Convert structured data to an Excel sheet
-    const worksheet = XLSX.utils.aoa_to_sheet(sheetData);
+    const worksheet = XLSX.utils.aoa_to_sheet(sanitizeAoa(sheetData));
     XLSX.utils.book_append_sheet(workbook, worksheet, "Data");
 
     // Generate Excel file
@@ -160,7 +172,7 @@ const downloadExcel = (
     sheetData.unshift(headers); // Insert headers
 
     // Convert JSON to Sheet
-    const worksheet = XLSX.utils.aoa_to_sheet(sheetData);
+    const worksheet = XLSX.utils.aoa_to_sheet(sanitizeAoa(sheetData));
     XLSX.utils.book_append_sheet(workbook, worksheet, "Data");
 
     const diagram = isGeorgian ? "დიაგრამა" : "diagram";
@@ -178,13 +190,13 @@ const downloadExcel = (
       [nameHeader, valueHeader, yearHeader], // Column headers
       ...(data[0]?.children || []).map((item) => [
         item.name,
-        `${item.value.toFixed(1)}%`,
+        `${Number(item.value ?? 0).toFixed(1)}%`,
         year,
       ]), // Extract correct data
     ];
 
     // Create a worksheet from the data
-    const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+    const worksheet = XLSX.utils.aoa_to_sheet(sanitizeAoa(worksheetData));
 
     // Append the worksheet to the workbook
     XLSX.utils.book_append_sheet(workbook, worksheet, "Data");
@@ -216,7 +228,7 @@ const downloadExcel = (
     ];
 
     // Create a worksheet from the data
-    const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+    const worksheet = XLSX.utils.aoa_to_sheet(sanitizeAoa(worksheetData));
 
     // Append the worksheet to the workbook
     XLSX.utils.book_append_sheet(workbook, worksheet, "Data");
@@ -232,9 +244,7 @@ const downloadExcel = (
     const monthHeader = isGeorgian ? "თვე" : "Month";
 
     // Extract headers dynamically from the first item
-    const headers = Object.keys(data[0])
-      .filter((key) => key !== "name")
-      .map((key) => (isGeorgian ? key : key)); // Adjust this if you want to translate keys
+    const headers = Object.keys(data[0]).filter((key) => key !== "name");
 
     // Prepare the data for the worksheet
     const worksheetData = [
@@ -247,7 +257,7 @@ const downloadExcel = (
     ];
 
     // Create a worksheet from the data
-    const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+    const worksheet = XLSX.utils.aoa_to_sheet(sanitizeAoa(worksheetData));
 
     // Append the worksheet to the workbook
     XLSX.utils.book_append_sheet(workbook, worksheet, "Data");
@@ -270,7 +280,7 @@ const downloadExcel = (
     ];
 
     // Create a worksheet from the data
-    const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+    const worksheet = XLSX.utils.aoa_to_sheet(sanitizeAoa(worksheetData));
 
     // Append the worksheet to the workbook
     XLSX.utils.book_append_sheet(workbook, worksheet, "Data");
@@ -329,7 +339,9 @@ const downloadExcel = (
   ];
 
   // Convert modified data to a worksheet
-  const worksheet = XLSX.utils.json_to_sheet(modifiedData, { header: headers });
+  const worksheet = XLSX.utils.json_to_sheet(sanitizeJsonRows(modifiedData), {
+    header: headers,
+  });
   XLSX.utils.book_append_sheet(workbook, worksheet, "Sheet1");
 
   // Generate a binary string representation of the workbook
@@ -337,10 +349,12 @@ const downloadExcel = (
 
   // Create a Blob from the binary string and trigger the download
   const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
+  const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
+  link.href = objectUrl;
   link.download = `${fileName} (${unit}).xlsx`;
   link.click();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 };
 
 export default downloadExcel;

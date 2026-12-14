@@ -11,7 +11,7 @@ const Footer = () => {
     const url = `https://www.geostat.ge/${
       language === "ge" ? "ka" : "en"
     }/page/monacemta-gamoyenebis-pirobebi`;
-    window.open(url, "_blank");
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   const scrollToTop = () => {

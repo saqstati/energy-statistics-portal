@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import "./TableDownloadBtn.scss";
 import { useParams } from "react-router-dom";
-import * as XLSX from "xlsx";
+import sanitizeExcelCell from "../../../../../../../Download/sanitizeExcelCell";
 
 const TableDownloadBtn = ({ data, title }) => {
   const { language } = useParams();
@@ -15,10 +15,11 @@ const TableDownloadBtn = ({ data, title }) => {
     },
   };
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     // no need to pass data again
     if (!data?.rows || !data?.columns || !data?.values) return;
 
+    const XLSX = await import("xlsx");
     const workbook = XLSX.utils.book_new();
 
     const nameHeader = language === "ge" ? "დასახელება" : "Name";
@@ -26,18 +27,18 @@ const TableDownloadBtn = ({ data, title }) => {
     // Build rows for Excel
     const worksheetData = [
       // Header row
-      [nameHeader, ...data.columns],
+      [nameHeader, ...data.columns].map(sanitizeExcelCell),
 
       // Data rows
       ...data.rows.map((rowObj) => {
         const key = `${rowObj.sub_code}_${rowObj.name}`;
 
         return [
-          rowObj.name, // ← display only the Georgian/visible name
+          sanitizeExcelCell(rowObj.name),
 
           ...data.columns.map((col) => {
             const value = data.values[key]?.[col];
-            return value ?? "-"; // null/undefined → "-"
+            return sanitizeExcelCell(value ?? "-");
           }),
         ];
       }),
@@ -75,13 +76,9 @@ const TableDownloadBtn = ({ data, title }) => {
   };
 
   return (
-    <div
-      className="table-download-btn"
-      onClick={() => {
-        handleDownload(data);
-      }}>
+    <div className="table-download-btn" onClick={handleDownload}>
       <p>{svg()}</p>
-      <p>{text[`${language}`].header} </p>
+      <p>{(text[language] || text.en).header} </p>
     </div>
   );
 };

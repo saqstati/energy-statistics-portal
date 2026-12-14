@@ -1,10 +1,6 @@
 /* eslint-disable react/prop-types */
 import "./Download.scss";
 import { useState, useRef, useEffect } from "react";
-import downloadPNG from "./downloadPNG";
-import downloadJPG from "./downloadJPG";
-import downloadExcel from "./downloadExcel";
-import downloadPDF from "./downloadPDF";
 import { useParams } from "react-router-dom";
 import Dots from "./Svgs/Dots";
 import Excel from "./Svgs/Excel";
@@ -47,10 +43,13 @@ const Download = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Helper: Run download + close dropdown
-  const downloadAndClose = (downloadFn) => {
-    downloadFn();
+  // Helper: Run image download after closing dropdown
+  const handleImageDownload = async (event, loader) => {
+    const chartElement = event.currentTarget?.closest(".main-chart");
     setOpen(false);
+    if (!chartElement) return;
+    const { default: downloadFn } = await loader();
+    await downloadFn(chartElement);
   };
 
   const selected = open ? "selected" : "";
@@ -72,7 +71,11 @@ const Download = ({
             {/* Excel */}
             <div
               className="wrapper"
-              onClick={() => {
+              onClick={async () => {
+                setOpen(false);
+                const { default: downloadExcel } = await import(
+                  "./downloadExcel"
+                );
                 downloadExcel(
                   data,
                   filename,
@@ -88,7 +91,6 @@ const Download = ({
                   isFiltered,
                   twoFixed,
                 );
-                setOpen(false);
               }}>
               <Excel />
               <p>Excel</p>
@@ -97,7 +99,9 @@ const Download = ({
             {/* PDF */}
             <div
               className="wrapper"
-              onClick={() => {
+              onClick={async () => {
+                setOpen(false);
+                const { default: downloadPDF } = await import("./downloadPDF");
                 downloadPDF(
                   data,
                   filename,
@@ -113,7 +117,6 @@ const Download = ({
                   isFiltered,
                   twoFixed,
                 );
-                setOpen(false);
               }}>
               <PDF />
               <p>PDF</p>
@@ -126,7 +129,9 @@ const Download = ({
             {/* JPG */}
             <div
               className="wrapper"
-              onClick={() => downloadAndClose(downloadJPG)}>
+              onClick={(event) =>
+                handleImageDownload(event, () => import("./downloadJPG"))
+              }>
               <JPG />
               <p>JPG</p>
             </div>
@@ -134,7 +139,9 @@ const Download = ({
             {/* PNG */}
             <div
               className="wrapper"
-              onClick={() => downloadAndClose(downloadPNG)}>
+              onClick={(event) =>
+                handleImageDownload(event, () => import("./downloadPNG"))
+              }>
               <PNG />
               <p>PNG</p>
             </div>

@@ -232,7 +232,7 @@ const downloadPDF = (
     // Ensure we are accessing the `children` array correctly
     const tableData = (data[0]?.children || []).map((item) => [
       item.name,
-      `${item.value.toFixed(1)}%`, // Format value to one decimal place and add "%"
+      `${Number(item.value ?? 0).toFixed(1)}%`, // Format value to one decimal place and add "%"
       year,
     ]);
 
@@ -246,6 +246,7 @@ const downloadPDF = (
 
     // Save the PDF
     doc.save(`${fileName}.pdf`);
+    return;
   }
 
   if (resource) {

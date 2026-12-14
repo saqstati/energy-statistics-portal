@@ -52,9 +52,12 @@ const Map = () => {
           </div>
         </div>
         <iframe
+          title={text[language]?.title || text.en.title}
           src="https://www.google.com/maps/d/embed?mid=1xFFkxTjQ1Rxfz1QA62KOYMIjuGyH6-w&ll=42.20504413014053%2C43.93333055555553&z=8"
           width="100%"
           height="500"
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
           allowFullScreen></iframe>
       </div>
     </div>

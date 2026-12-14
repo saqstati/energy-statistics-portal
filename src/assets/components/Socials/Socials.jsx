@@ -3,19 +3,22 @@ import linkedin from "/src/assets/images/header/linkedin-icon.svg";
 import x from "/src/assets/images/header/x-icon.svg";
 
 const Socials = () => {
+  const openExternal = (url) => {
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
   const openFacebook = () => {
-    window.open("https://www.facebook.com/geostat.ge/", "_blank"); // Open Facebook in a new tab
+    openExternal("https://www.facebook.com/geostat.ge/");
   };
 
   const openX = () => {
-    window.open("https://x.com/Geostat100", "_blank"); // Open X in a new tab
+    openExternal("https://x.com/Geostat100");
   };
 
   const openLinkedIn = () => {
-    window.open(
-      "https://ge.linkedin.com/company/national-statistics-office-of-georgia",
-      "_blank"
-    ); // Open LinkedIn in a new tab
+    openExternal(
+      "https://ge.linkedin.com/company/national-statistics-office-of-georgia"
+    );
   };
 
   return (
