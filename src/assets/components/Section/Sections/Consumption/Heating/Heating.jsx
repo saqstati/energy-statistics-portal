@@ -31,16 +31,24 @@ const Heating = () => {
   );
 
   useEffect(() => {
+    const controller = new AbortController();
     const getData = async () => {
       const dataPromises = chartsConfig.map(async (chart) => {
-        const respData = await fetchData(chart.householdID);
-        return respData.filter((el) => el.name_ge !== "სულ");
+        const respData = await fetchData(chart.householdID, {
+          signal: controller.signal,
+        });
+        return Array.isArray(respData)
+          ? respData.filter((el) => el.name_ge !== "სულ")
+          : null;
       });
       const results = await Promise.all(dataPromises);
-      setChartData(results);
+      if (!controller.signal.aborted) {
+        setChartData(results);
+      }
     };
 
     getData();
+    return () => controller.abort();
   }, [chartsConfig]);
 
   return (

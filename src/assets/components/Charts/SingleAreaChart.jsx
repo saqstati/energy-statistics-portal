@@ -31,9 +31,19 @@ const SingleAreaChart = ({ info }) => {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchData = async () => {
       try {
-        const rawData = await fetchDataIndicators(info.chartName);
+        const rawData = await fetchDataIndicators(info.chartName, {
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(rawData) || rawData.length === 0) {
+          setAvailableYears([]);
+          setData([]);
+          setDataKeys([]);
+          return;
+        }
 
         // Extract available years dynamically from the data
         const yearKeys = Object.keys(rawData[0]).filter((key) =>
@@ -74,13 +84,16 @@ const SingleAreaChart = ({ info }) => {
 
         setData(stackedData);
       } catch (error) {
-        console.log("Fetch error:", error);
-        setAvailableYears([]);
-        setData([]);
-        setDataKeys([]);
+        if (error.name !== "AbortError") {
+          console.log("Fetch error:", error);
+          setAvailableYears([]);
+          setData([]);
+          setDataKeys([]);
+        }
       }
     };
     fetchData();
+    return () => controller.abort();
   }, [language, info.chartName]);
 
   const CustomTooltip = ({ active, payload }) => {
@@ -200,7 +213,7 @@ const SingleAreaChart = ({ info }) => {
                     fillOpacity={1}
                     strokeWidth={2}
                     dot={false}
-                    fill={`url(#${gradientId}`}
+                    fill={`url(#${gradientId})`}
                   />
                 );
               })}

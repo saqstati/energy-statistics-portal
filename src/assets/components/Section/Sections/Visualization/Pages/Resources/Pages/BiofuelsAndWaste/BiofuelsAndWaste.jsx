@@ -74,7 +74,7 @@ const BiofuelsAndWaste = () => {
     chartID: 27,
     title_ge: "ბიოსაწვავის და ნარჩენების საბოლოო მოხმარება სექტორების მიხედვით",
     unit_ge: "ათასი ტონა ნავთობის ეკვივალენტი",
-    title_en: "Final consumption of biofuels and waste by type",
+    title_en: "Final consumption of biofuels and waste by sectors",
     unit_en: "Thousand Tonnes of Oil Equivalent",
     colors: ["#2C84FE", "#084E99", "#994C8E", "#6CD68C", "#17864C"],
     svg: (

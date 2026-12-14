@@ -1,8 +1,11 @@
 import backEndUrl from "./backEndUrl";
 
-const fetchData = async (id) => {
+const fetchData = async (id, options = {}) => {
   try {
-    const response = await fetch(`${backEndUrl}/api/householdswithcodes/${id}`);
+    const response = await fetch(
+      `${backEndUrl}/api/householdswithcodes/${encodeURIComponent(id)}`,
+      options,
+    );
 
     if (!response.ok) {
       throw new Error("Network response was not ok");
@@ -10,8 +13,10 @@ const fetchData = async (id) => {
     const result = await response.json();
     return result;
   } catch (error) {
-    console.log(error);
-    return null; // Return null or some default value in case of error
+    if (error.name !== "AbortError") {
+      console.log(error);
+    }
+    return null;
   }
 };
 

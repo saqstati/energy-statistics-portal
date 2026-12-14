@@ -43,10 +43,14 @@ const Chart_1 = () => {
   const [data, setData] = useState([]);
   const { language } = useParams();
   const [year, setYear] = useState(null);
+  const [latestYear, setLatestYear] = useState(null);
 
   useEffect(() => {
-    fetchLatestYear().then((latestYear) => {
-      if (latestYear) setYear(latestYear);
+    fetchLatestYear().then((y) => {
+      if (y) {
+        setYear(y);
+        setLatestYear(y);
+      }
     });
   }, []);
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
@@ -64,8 +68,11 @@ const Chart_1 = () => {
   }, []);
 
   const years = useMemo(
-    () => Array.from({ length: 2026 - 2018 + 1 }, (_, i) => 2018 + i),
-    [],
+    () =>
+      latestYear
+        ? Array.from({ length: latestYear - 2018 + 1 }, (_, i) => 2018 + i)
+        : [],
+    [latestYear],
   );
 
   const months = useMemo(

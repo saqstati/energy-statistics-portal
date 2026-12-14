@@ -30,10 +30,23 @@ const HorizontalBarsByYears = ({ info }) => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  const [rawItems, setRawItems] = useState([]);
+
   useEffect(() => {
+    const controller = new AbortController();
     const fetchData = async () => {
       try {
-        const rawData = await fetchDataWithCodes(info.chartID);
+        const rawData = await fetchDataWithCodes(info.chartID, {
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+
+        if (!Array.isArray(rawData) || rawData.length === 0) {
+          setRawItems([]);
+          setAvailableYears([]);
+          setData([]);
+          return;
+        }
 
         const filteredData = rawData.filter(
           (item) =>
@@ -42,55 +55,59 @@ const HorizontalBarsByYears = ({ info }) => {
             item.name_ge !== "სულ"
         );
 
-        // Extract available years dynamically from the data
         const yearKeys = Object.keys(rawData[0]).filter((key) =>
           key.startsWith("y_")
         );
         const extractedYears = yearKeys
           .map((key) => parseInt(key.replace("y_", "")))
-          .filter((year) => !isNaN(year))
+          .filter((yr) => !isNaN(yr))
           .sort((a, b) => a - b);
 
+        setRawItems(filteredData);
         setAvailableYears(extractedYears);
-
-        // Set initial year to the most recent one if not already set
-        if (!year && extractedYears.length > 0) {
-          setYear(extractedYears[extractedYears.length - 1]);
-        }
-
-        const chartData = () => {
-          if (!year || extractedYears.length === 0) return [];
-
-          return filteredData
-            .map((item) => ({
-              name: item[`name_${language}`],
-              value: item[`y_${year}`] || 0,
-            }))
-            .filter((item) => item.value !== undefined && item.value !== null) // Filter out undefined/null values
-            .sort((a, b) => {
-              const aContainsOther =
-                a.name.includes("სხვა") || a.name.includes("Other");
-              const bContainsOther =
-                b.name.includes("სხვა") || b.name.includes("Other");
-
-              // Ensure "Other"/"სხვა" is placed at the end
-              if (aContainsOther) return 1;
-              if (bContainsOther) return -1;
-
-              // If neither contains "Other"/"სხვა", sort by value in descending order
-              return b.value - a.value;
-            });
-        };
-
-        setData(chartData());
+        setYear((prev) =>
+          prev && extractedYears.includes(prev)
+            ? prev
+            : extractedYears[extractedYears.length - 1] ?? null
+        );
       } catch (error) {
-        console.log("Fetch error:", error);
-        setAvailableYears([]);
-        setData([]);
+        if (error.name !== "AbortError") {
+          console.log("Fetch error:", error);
+          setRawItems([]);
+          setAvailableYears([]);
+          setData([]);
+        }
       }
     };
     fetchData();
-  }, [info.chartID, info.chartName, year, language]);
+    return () => controller.abort();
+  }, [info.chartID, info.chartName]);
+
+  useEffect(() => {
+    if (!year || availableYears.length === 0 || rawItems.length === 0) {
+      setData([]);
+      return;
+    }
+
+    const nextData = rawItems
+      .map((item) => ({
+        name: item[`name_${language}`] || "",
+        value: item[`y_${year}`] || 0,
+      }))
+      .sort((a, b) => {
+        const aContainsOther =
+          a.name.includes("სხვა") || a.name.includes("Other");
+        const bContainsOther =
+          b.name.includes("სხვა") || b.name.includes("Other");
+
+        if (aContainsOther) return 1;
+        if (bContainsOther) return -1;
+
+        return b.value - a.value;
+      });
+
+    setData(nextData);
+  }, [rawItems, availableYears, year, language]);
 
   const customNameLabel = (props) => {
     const { x, y, value } = props;

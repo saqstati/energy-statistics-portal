@@ -7,6 +7,9 @@ import YearDropdown from "../YearDropdown/YearDropdown";
 import { useRef } from "react";
 import fetchSankeyData from "../../fetchFunctions/fetchSankeyData";
 
+const sankeyYearCache = new Map();
+let cachedAvailableSankeyYears = null;
+
 const SankeyChart = ({ info }) => {
   const MyCustomNode = ({ x, y, width, height, payload }) => {
     const isRightNode = x > 100; // Adjust threshold based on your chart's layout
@@ -61,7 +64,8 @@ const SankeyChart = ({ info }) => {
           textAnchor={isRightNode ? "end" : "start"} // Align text appropriately
           fill="black"
           fontWeight="bold"
-          fontSize={fontsize}>
+          fontSize={fontsize}
+        >
           {language === "ge" ? payload.name_ge : payload.name_en}
         </text>
       </g>
@@ -99,9 +103,8 @@ const SankeyChart = ({ info }) => {
           </linearGradient>
         </defs>
         <path
-          d={`M${sourceX},${sourceY}C${(sourceX + targetX) / 2},${sourceY} ${
-            (sourceX + targetX) / 2
-          },${targetY} ${targetX},${targetY}`}
+          d={`M${sourceX},${sourceY}C${(sourceX + targetX) / 2},${sourceY} ${(sourceX + targetX) / 2
+            },${targetY} ${targetX},${targetY}`}
           fill="none"
           stroke={strokeColor} // Dynamic gradient color
           strokeOpacity={isHovered ? 0.8 : 0.5} // Default reduced opacity unless hovered
@@ -143,13 +146,15 @@ const SankeyChart = ({ info }) => {
           padding: "10px",
           boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
           fontFamily: "Arial, sans-serif",
-        }}>
+        }}
+      >
         <p
           style={{
             fontWeight: "bold",
             marginBottom: "5px",
             color: "#444",
-          }}>
+          }}
+        >
           <span style={{ color: "#0860ee", fontSize: "12px" }}>
             {sourceName}
           </span>
@@ -163,7 +168,8 @@ const SankeyChart = ({ info }) => {
             style={{
               fontSize: "13px",
               marginLeft: "5px",
-            }}>
+            }}
+          >
             {value && value.toFixed(1)}
           </span>
         </p>
@@ -247,53 +253,74 @@ const SankeyChart = ({ info }) => {
 
   // Effect to automatically detect and set the latest available year on mount
   useEffect(() => {
-    if (availableYears.length > 0) return; // Only run once
+    if (availableYears.length > 0) return;
 
-    // const currentYear = new Date().getFullYear();
+    if (cachedAvailableSankeyYears && cachedAvailableSankeyYears.length > 0) {
+      setAvailableYears(cachedAvailableSankeyYears);
+      setYear(
+        cachedAvailableSankeyYears[cachedAvailableSankeyYears.length - 1],
+      );
+      return;
+    }
 
-    const currentYear = 2024;
+    const controller = new AbortController();
+    const currentYear = Math.max(2025, new Date().getFullYear());
 
     const discoverYears = async () => {
-      const yearsWithData = [];
-
-      for (let y = currentYear; y >= minYear; y--) {
-        try {
-          const rawData = await fetchSankeyData(y);
-          if (rawData && Array.isArray(rawData) && rawData.length > 0) {
-            yearsWithData.push(y);
-          }
-
-          // If no data or error → skip this year (not included in dropdown)
-        } catch (error) {
-          console.warn(`${error.message} -  No data for year ${y}`);
-          // Continue to older years
-        }
+      const candidateYears = [];
+      for (let y = minYear; y <= currentYear; y++) {
+        candidateYears.push(y);
       }
 
+      const results = await Promise.all(
+        candidateYears.map(async (y) => {
+          const rawData = sankeyYearCache.has(y)
+            ? sankeyYearCache.get(y)
+            : await fetchSankeyData(y, { signal: controller.signal });
+          if (Array.isArray(rawData) && rawData.length > 0) {
+            sankeyYearCache.set(y, rawData);
+            return y;
+          }
+          return null;
+        }),
+      );
+
+      if (controller.signal.aborted) return;
+
+      const yearsWithData = results
+        .filter((y) => y !== null)
+        .sort((a, b) => a - b);
+
       if (yearsWithData.length > 0) {
-        setAvailableYears(yearsWithData.sort((a, b) => a - b)); // Oldest first
-        setYear(yearsWithData[yearsWithData.length - 1]); // Latest
-        // console.log(
-        //   `Available years: ${yearsWithData.join(", ")}. Showing latest: ${
-        //     yearsWithData[yearsWithData.length - 1]
-        //   }`
-        // );
+        cachedAvailableSankeyYears = yearsWithData;
+        setAvailableYears(yearsWithData);
+        setYear(yearsWithData[yearsWithData.length - 1]);
       } else {
         console.error("No data found for any year!");
-        // Optional fallback
         setYear(minYear);
       }
     };
 
     discoverYears();
+    return () => controller.abort();
   }, [availableYears]);
 
   useEffect(() => {
     if (year === null || availableYears.length === 0) return;
 
+    const controller = new AbortController();
+
     const fetchData = async () => {
       try {
-        const rawData = await fetchSankeyData(year);
+        let rawData = sankeyYearCache.get(year);
+        if (!rawData) {
+          rawData = await fetchSankeyData(year, { signal: controller.signal });
+          if (controller.signal.aborted) return;
+          if (Array.isArray(rawData) && rawData.length > 0) {
+            sankeyYearCache.set(year, rawData);
+          }
+        }
+        if (!Array.isArray(rawData)) return;
 
         setExcelData(rawData);
 
@@ -413,11 +440,14 @@ const SankeyChart = ({ info }) => {
 
         setData({ nodes, links }); // Update state with final Sankey data
       } catch (error) {
-        console.error("Fetch error:", error);
+        if (error.name !== "AbortError") {
+          console.error("Fetch error:", error);
+        }
       }
     };
 
     fetchData();
+    return () => controller.abort();
   }, [year, nodeMap, availableYears]); // Runs effect when `year` changes
 
   return (
@@ -426,14 +456,16 @@ const SankeyChart = ({ info }) => {
         <div
           className="main-chart sankey-1"
           ref={chartContainerRef}
-          style={info.styles}>
+          style={info.styles}
+        >
           <div className="header-container">
             <div
               className="info-wrapper"
               style={{
                 flexDirection: window.innerWidth < 768 ? "column" : "row",
                 gap: window.innerWidth < 768 ? "5px" : "",
-              }}>
+              }}
+            >
               {info.svg}
               <div className="text-wrapper">
                 <h2>{info[`title_${language}`]}</h2>
@@ -442,7 +474,8 @@ const SankeyChart = ({ info }) => {
             </div>
             <div
               className="year-wrapper"
-              style={{ flexDirection: "row", alignItems: "center" }}>
+              style={{ flexDirection: "row", alignItems: "center" }}
+            >
               <YearDropdown
                 years={availableYears}
                 year={year}

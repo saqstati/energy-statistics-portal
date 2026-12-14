@@ -51,18 +51,25 @@ const Conditioning = () => {
   );
 
   useEffect(() => {
+    const controller = new AbortController();
     const getData = async () => {
       const results = await Promise.all(
         chartsConfig.map(async (chart) => {
-          const respData = await fetchData(chart.householdID);
+          const respData = await fetchData(chart.householdID, {
+            signal: controller.signal,
+          });
+          if (!Array.isArray(respData)) return null;
           return chart.householdID === 101 ? respData.slice(0, -1) : respData;
         })
       );
 
-      setChartData(results);
+      if (!controller.signal.aborted) {
+        setChartData(results);
+      }
     };
 
     getData();
+    return () => controller.abort();
   }, [chartsConfig]); // chartsConfig is stable due to useMemo with []
 
   return (

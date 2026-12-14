@@ -75,80 +75,109 @@ const ChartWithFilters = ({ info }) => {
   };
 
   const years = useMemo(
-    () => Array.from({ length: lastYear - 2018 + 1 }, (_, i) => 2018 + i),
+    () =>
+      lastYear
+        ? Array.from({ length: lastYear - 2018 + 1 }, (_, i) => 2018 + i)
+        : [],
     [lastYear],
   );
 
+  const [rawPrices, setRawPrices] = useState([]);
+
   useEffect(() => {
-    const fetchData = async () => {
+    const controller = new AbortController();
+    const loadPrices = async () => {
       try {
-        const rawData = await fetchPrices(info.chartName, typeID);
-        const newDataKeys = [];
-
-        const getLastYear = (data) =>
-          Math.max(
-            ...data.flatMap((obj) =>
-              Object.keys(obj)
-                .filter((k) => k.startsWith("y_"))
-                .map((k) => +k.split("_")[2]),
-            ),
-          );
-
-        const lastYear = getLastYear(rawData);
-        setLastYear(lastYear);
-
-        const infoNames = typeID === 142 ? info.names : info.names_n;
-
-        infoNames.forEach((el) => {
-          const name = el[`name_${language}`];
-          if (name && !newDataKeys.includes(name)) {
-            newDataKeys.push(name);
-          }
+        const rawData = await fetchPrices(info.chartName, typeID, {
+          signal: controller.signal,
         });
-
-        setDataKeys(newDataKeys);
-        setActiveKeys(
-          newDataKeys.reduce((acc, key) => ({ ...acc, [key]: true }), {}),
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(rawData) || rawData.length === 0) {
+          setRawPrices([]);
+          return;
+        }
+        const extractedYears = rawData.flatMap((obj) =>
+          Object.keys(obj)
+            .filter((k) => k.startsWith("y_"))
+            .map((k) => +k.split("_")[2])
+            .filter((n) => !isNaN(n)),
         );
-        const result = [];
-
-        years.forEach((year) => {
-          const yearKey140 = `y_140_${year}`;
-          const yearKey141 = `y_141_${year}`;
-
-          const yearData140 = { year: `${year}_140` };
-          const yearData141 = { year: `${year}_141` };
-
-          infoNames.forEach(({ code, name_en, name_ge }) => {
-            const matchingRawData = rawData.find(
-              (data) => data.quantity === code && data.vat === vatID,
-            );
-
-            const nameKey = language === "en" ? name_en : name_ge;
-
-            // Use notAvailableText instead of "N/A"
-            yearData140[nameKey] =
-              matchingRawData && yearKey140 in matchingRawData
-                ? matchingRawData[yearKey140]
-                : notAvailableText;
-            yearData141[nameKey] =
-              matchingRawData && yearKey141 in matchingRawData
-                ? matchingRawData[yearKey141]
-                : notAvailableText;
-          });
-
-          result.push(yearData140);
-          result.push(yearData141);
-        });
-
-        setData(result);
+        if (extractedYears.length > 0) {
+          setLastYear(Math.max(...extractedYears));
+        }
+        setRawPrices(rawData);
       } catch (error) {
-        console.log("Fetch error:", error);
+        if (error.name !== "AbortError") {
+          console.log("Fetch error:", error);
+        }
       }
     };
 
-    fetchData();
-  }, [language, years, vatID, typeID, info, notAvailableText]);
+    loadPrices();
+    return () => controller.abort();
+  }, [info.chartName, typeID]);
+
+  useEffect(() => {
+    const infoNames = typeID === 142 ? info.names : info.names_n;
+    const newDataKeys = [];
+
+    infoNames.forEach((el) => {
+      const name = el[`name_${language}`];
+      if (name && !newDataKeys.includes(name)) {
+        newDataKeys.push(name);
+      }
+    });
+
+    setDataKeys(newDataKeys);
+    setActiveKeys(
+      newDataKeys.reduce((acc, key) => ({ ...acc, [key]: true }), {}),
+    );
+
+    if (rawPrices.length === 0 || years.length === 0) {
+      setData([]);
+      return;
+    }
+
+    const result = [];
+    years.forEach((year) => {
+      const yearKey140 = `y_140_${year}`;
+      const yearKey141 = `y_141_${year}`;
+
+      const yearData140 = { year: `${year}_140` };
+      const yearData141 = { year: `${year}_141` };
+
+      infoNames.forEach(({ code, name_en, name_ge }) => {
+        const matchingRawData = rawPrices.find(
+          (entry) => entry.quantity === code && entry.vat === vatID,
+        );
+
+        const nameKey = language === "en" ? name_en : name_ge;
+
+        yearData140[nameKey] =
+          matchingRawData && yearKey140 in matchingRawData
+            ? matchingRawData[yearKey140]
+            : notAvailableText;
+        yearData141[nameKey] =
+          matchingRawData && yearKey141 in matchingRawData
+            ? matchingRawData[yearKey141]
+            : notAvailableText;
+      });
+
+      result.push(yearData140);
+      result.push(yearData141);
+    });
+
+    setData(result);
+  }, [
+    rawPrices,
+    language,
+    years,
+    vatID,
+    typeID,
+    info.names,
+    info.names_n,
+    notAvailableText,
+  ]);
 
   const CustomTooltip = ({ active, payload }) => {
     if (!active || !payload || !payload.length) return null;

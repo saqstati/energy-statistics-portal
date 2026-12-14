@@ -58,14 +58,22 @@ const StackedAreaChartWithMultipleIDs = ({ info }) => {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchData = async () => {
       try {
         const promises = info.chartIDs.map((chartID) =>
-          fetchDataWithCodes([chartID])
+          fetchDataWithCodes(chartID, { signal: controller.signal })
         );
 
         const allRawData = await Promise.all(promises);
+        if (controller.signal.aborted) return;
         const combinedRawData = allRawData.flat();
+        if (combinedRawData.length === 0) {
+          setAvailableYears([]);
+          setData([]);
+          setDataKeys([]);
+          return;
+        }
 
         // Extract available years dynamically from the data
         const yearKeys = Object.keys(combinedRawData[0]).filter((key) =>
@@ -115,14 +123,17 @@ const StackedAreaChartWithMultipleIDs = ({ info }) => {
 
         setData(stackedData);
       } catch (error) {
-        console.log("Fetch error:", error);
-        setAvailableYears([]);
-        setData([]);
-        setDataKeys([]);
+        if (error.name !== "AbortError") {
+          console.log("Fetch error:", error);
+          setAvailableYears([]);
+          setData([]);
+          setDataKeys([]);
+        }
       }
     };
 
     fetchData();
+    return () => controller.abort();
   }, [language, info.chartIDs, info.chartName]);
 
   const CustomTooltip = ({ active, payload }) => {

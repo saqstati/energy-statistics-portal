@@ -1,8 +1,11 @@
 import backEndUrl from "./backEndUrl";
 
-const fetchPrices = async (name, id) => {
+const fetchPrices = async (name, id, options = {}) => {
   try {
-    const response = await fetch(`${backEndUrl}/api/${name}/${id}`);
+    const response = await fetch(
+      `${backEndUrl}/api/${encodeURIComponent(name)}/${encodeURIComponent(id)}`,
+      options,
+    );
 
     if (!response.ok) {
       throw new Error("Network response was not ok");
@@ -11,8 +14,10 @@ const fetchPrices = async (name, id) => {
 
     return rawData;
   } catch (error) {
-    console.log("Fetch error:", error);
-    return []; // Return an empty array in case of error
+    if (error.name !== "AbortError") {
+      console.log("Fetch error:", error);
+    }
+    return [];
   }
 };
 

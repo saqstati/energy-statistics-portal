@@ -58,9 +58,19 @@ const MultipleLineChartByYears = ({ info }) => {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchData = async () => {
       try {
-        const rawData = await fetchDataWithCodes(info.chartID);
+        const rawData = await fetchDataWithCodes(info.chartID, {
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(rawData) || rawData.length === 0) {
+          setAvailableYears([]);
+          setData([]);
+          setDataKeys([]);
+          return;
+        }
 
         const filteredData = rawData.filter(
           (item) =>
@@ -117,13 +127,16 @@ const MultipleLineChartByYears = ({ info }) => {
 
         setData(stackedData);
       } catch (error) {
-        console.log("Fetch error:", error);
-        setAvailableYears([]);
-        setData([]);
-        setDataKeys([]);
+        if (error.name !== "AbortError") {
+          console.log("Fetch error:", error);
+          setAvailableYears([]);
+          setData([]);
+          setDataKeys([]);
+        }
       }
     };
     fetchData();
+    return () => controller.abort();
   }, [language, info.chartID, info.chartName]);
 
   const CustomTooltip = ({ active, payload }) => {
@@ -189,7 +202,7 @@ const MultipleLineChartByYears = ({ info }) => {
             />
           </div>
 
-          <ResponsiveContainer height={window.innerWidth < 768 ? 450 : 630}>
+          <ResponsiveContainer height={windowWidth < 768 ? 450 : 630}>
             <LineChart
               data={data}
               margin={
@@ -230,7 +243,6 @@ const MultipleLineChartByYears = ({ info }) => {
                     stroke={info.colors[i]}
                     strokeWidth={3}
                     dot={false} // Set to true if you want to show dots on the line
-                    filter={`url(#line-shadow-${info.colors[i]})`}
                   />
                 )
               )}

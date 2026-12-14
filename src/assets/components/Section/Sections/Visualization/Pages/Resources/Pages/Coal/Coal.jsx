@@ -10,7 +10,7 @@ const Coal = () => {
     title_en: "Coal production",
     unit_ge: "ათასი ტონა ნავთობის ეკვივალენტი",
     unit_en: "Thousand Tonnes of Oil Equivalent",
-    id: "electricity-1",
+    id: "coal-1",
     colors: ["#2C3E50"],
     legend: false,
     label: true,
@@ -45,7 +45,7 @@ const Coal = () => {
   };
 
   const chart2Info = {
-    id: "electricity-1",
+    id: "coal-2",
     chartID: 16,
     chartName: 3,
     title_ge: "ადგილობრივი წარმოებული ქვანახშირის წილი ქვანახშირის მიწოდებაში",
@@ -109,7 +109,7 @@ const Coal = () => {
   };
 
   const chart4Info = {
-    id: "electricity-1",
+    id: "coal-4",
     chartID: 18,
     chartName: 3,
     title_ge: "ქვანახშირის ექსპორტი",

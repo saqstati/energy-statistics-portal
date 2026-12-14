@@ -33,18 +33,31 @@ const Cooking = () => {
   );
 
   useEffect(() => {
+    const controller = new AbortController();
     const getData = async () => {
-      setLoading(true); // Set loading to true before fetching data
-      const dataPromises = chartsConfig.map(async (chart) => {
-        const respData = await fetchData(chart.householdID);
-        return respData.filter((el) => el.name_ge !== "სულ");
-      });
-      const results = await Promise.all(dataPromises);
-      setChartData(results);
-      setLoading(false); // Set loading to false after data is fetched
+      setLoading(true);
+      try {
+        const dataPromises = chartsConfig.map(async (chart) => {
+          const respData = await fetchData(chart.householdID, {
+            signal: controller.signal,
+          });
+          return Array.isArray(respData)
+            ? respData.filter((el) => el.name_ge !== "სულ")
+            : null;
+        });
+        const results = await Promise.all(dataPromises);
+        if (!controller.signal.aborted) {
+          setChartData(results);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
     };
 
     getData();
+    return () => controller.abort();
   }, [chartsConfig]);
 
   return (

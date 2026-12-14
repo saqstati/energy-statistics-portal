@@ -1,6 +1,5 @@
 import "./Production&Consumption.scss";
 import MyTreeMap from "../../../../../Charts/TreeMap";
-import "./Production&Consumption";
 import PieChartComponent from "../../../../../Charts/PieChart";
 
 const ProductionAndConsumption = () => {
@@ -134,7 +133,15 @@ const ProductionAndConsumption = () => {
     chartID: 32,
     title_ge: "მოხმარება სექტორების მიხედვით",
     title_en: "Consumption by sector",
-    colors: ["#6FAEA9", "#556EB0", "#5A9FDE", "#D5A43F", "#BE6433", "#994C8E"],
+    colors: [
+      "#6FAEA9",
+      "#556EB0",
+      "#5A9FDE",
+      "#D5A43F",
+      "#BE6433",
+      "#994C8E",
+      "#8C8C8C",
+    ],
     names: [
       {
         code: 44,

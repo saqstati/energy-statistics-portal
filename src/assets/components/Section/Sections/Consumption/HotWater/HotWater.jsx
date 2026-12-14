@@ -56,15 +56,28 @@ const HotWater = () => {
   );
 
   useEffect(() => {
+    const controller = new AbortController();
     const getData = async () => {
       setLoading(true);
-      const respData = await fetchData(chartConfig.householdID);
-      const filteredData = respData.filter((el) => el.name_ge !== "სულ");
-      setChartData(filteredData);
-      setLoading(false);
+      try {
+        const respData = await fetchData(chartConfig.householdID, {
+          signal: controller.signal,
+        });
+        const filteredData = Array.isArray(respData)
+          ? respData.filter((el) => el.name_ge !== "სულ")
+          : null;
+        if (!controller.signal.aborted) {
+          setChartData(filteredData);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
     };
 
     getData();
+    return () => controller.abort();
   }, [chartConfig]);
 
   return (

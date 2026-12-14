@@ -59,9 +59,19 @@ const VerticalBarsByYears = ({ info }) => {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchData = async () => {
       try {
-        const rawData = await fetchDataWithCodes(info.chartID);
+        const rawData = await fetchDataWithCodes(info.chartID, {
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(rawData) || rawData.length === 0) {
+          setAvailableYears([]);
+          setData([]);
+          setDataKeys([]);
+          return;
+        }
 
         // Extract available years dynamically from the data
         const yearKeys = Object.keys(rawData[0]).filter((key) =>
@@ -131,14 +141,17 @@ const VerticalBarsByYears = ({ info }) => {
 
         setData(stackedData);
       } catch (error) {
-        console.log("Fetch error:", error);
-        setAvailableYears([]);
-        setData([]);
-        setDataKeys([]);
+        if (error.name !== "AbortError") {
+          console.log("Fetch error:", error);
+          setAvailableYears([]);
+          setData([]);
+          setDataKeys([]);
+        }
       }
     };
 
     fetchData();
+    return () => controller.abort();
   }, [language, info.chartID, info.chartName]);
 
   const CustomTooltip = ({ active, payload }) => {

@@ -1,8 +1,11 @@
 import backEndUrl from "./backEndUrl";
 
-const fetchSankeyData = async (year) => {
+const fetchSankeyData = async (year, options = {}) => {
   try {
-    const response = await fetch(`${backEndUrl}/api/sankey/year/${year}`);
+    const response = await fetch(
+      `${backEndUrl}/api/sankey/year/${encodeURIComponent(year)}`,
+      options,
+    );
 
     if (!response.ok) {
       throw new Error("Network response was not ok");
@@ -11,8 +14,10 @@ const fetchSankeyData = async (year) => {
 
     return rawData;
   } catch (error) {
-    console.log("Fetch error:", error);
-    return []; // Return an empty array in case of error
+    if (error.name !== "AbortError") {
+      console.log("Fetch error:", error);
+    }
+    return [];
   }
 };
 

@@ -12,7 +12,7 @@ const OilAndPetroleumProducts = () => {
     chartID: 7,
     title_ge: "ნავთობის მოპოვება და ნავთობპროდუქტების წარმოება",
     unit_ge: "ათასი ტონა ნავთობის ეკვივალენტი",
-    title_en: "Crude oil axtraction and production of petroleum products",
+    title_en: "Crude oil extraction and production of petroleum products",
     unit_en: "Thousand Tonnes of Oil Equivalent",
     colors: ["#6FAEA9", "#556EB0", "#5A9FDE", "#D5A43F", "#994C8E"],
     svg: (
@@ -34,7 +34,7 @@ const OilAndPetroleumProducts = () => {
   };
 
   const chart2Info = {
-    id: "electricity-1",
+    id: "oil-2",
     chartID: 17,
     chartName: 4,
     title_ge: "ნედლი ნავთობის და ნავთობპროდუქტების იმპორტი სახეების მიხედვით",
@@ -71,7 +71,7 @@ const OilAndPetroleumProducts = () => {
 
   const chart3Info = {
     chartID: 20,
-    id: "electricity-1",
+    id: "oil-3",
     chartName: 4,
     title_ge: "ნედლი ნავთობის და ნავთობპროდუქტების ექსპორტი სახეების მიხედვით",
     title_en: "Exports of crude oil and petroleum products by type",
@@ -209,7 +209,7 @@ const OilAndPetroleumProducts = () => {
   };
 
   const chart7Info = {
-    id: "electricity-1",
+    id: "oil-7",
     chartID: 23,
     chartName: 4,
     title_ge: "ნავთობპროდუქტების საბოლოო მოხმარება მრეწველობის სექტორში",
@@ -246,7 +246,7 @@ const OilAndPetroleumProducts = () => {
   };
 
   const chart8Info = {
-    id: "electricity-1",
+    id: "oil-8",
     chartID: 24,
     chartName: 4,
     title_ge: "ნავთობპროდუქტების საბოლოო მოხმარება ტრანსპორტის სექტორში",

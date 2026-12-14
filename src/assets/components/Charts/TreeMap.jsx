@@ -13,77 +13,75 @@ const TreeMap = ({ info }) => {
   const [year, setYear] = useState(null);
   const [availableYears, setAvailableYears] = useState([]);
 
+  const [rawIndicators, setRawIndicators] = useState([]);
+
   useEffect(() => {
+    const controller = new AbortController();
     const fetchData = async () => {
       try {
-        const rawData = await fetchMainDataIndicators(info.chartID);
-        const result = [];
+        const rawData = await fetchMainDataIndicators(info.chartID, {
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
 
-        // Extract available years dynamically from the data
+        if (!Array.isArray(rawData) || rawData.length === 0) {
+          setRawIndicators([]);
+          setAvailableYears([]);
+          setData([]);
+          return;
+        }
+
         const yearKeys = Object.keys(rawData[0]).filter((key) =>
           key.startsWith("y_")
         );
         const extractedYears = yearKeys
           .map((key) => parseInt(key.replace("y_", "")))
-          .filter((year) => !isNaN(year))
+          .filter((yr) => !isNaN(yr))
           .sort((a, b) => a - b);
 
+        setRawIndicators(rawData);
         setAvailableYears(extractedYears);
-
-        // Set initial year to the most recent one if not already set
-        if (!year && extractedYears.length > 0) {
-          setYear(extractedYears[extractedYears.length - 1]);
-        }
-
-        extractedYears.forEach((yearNum) => {
-          const yearKey = `y_${yearNum}`; // Key for the first six months
-          // Create objects for each time period
-          const yearData = { year: `${yearNum}` };
-
-          // Loop through names to populate data
-          info.names.forEach(({ code, name_en, name_ge }) => {
-            const matchingRawData = rawData.find(
-              (data) => data.legend_code === code
-            );
-
-            const nameKey = language === "en" ? name_en : name_ge;
-
-            yearData[nameKey] = matchingRawData?.[yearKey] || 0; // First 6 months
-          });
-
-          // Push the processed data objects to the result array
-          result.push(yearData);
-        });
-
-        // Only process data if we have a valid year
-        if (year && result.length > 0) {
-          const currentYear = result.find((entry) => +entry.year === +year);
-
-          const transformedData = [
-            {
-              children: Object.keys(currentYear)
-                .filter((key) => key !== "year") // Exclude the 'year' key
-                .map((key, index) => ({
-                  name: key,
-                  value: currentYear[key], // Only non-zero values will be included
-                  color: info.colors[index] || "#8884d8",
-                }))
-                .filter((entry) => entry.value > 0), // Remove entries where value is 0
-            },
-          ];
-
-          setData(transformedData);
-        } else {
+        setYear((prev) =>
+          prev && extractedYears.includes(prev)
+            ? prev
+            : extractedYears[extractedYears.length - 1] ?? null
+        );
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.log("Fetch error:", error);
+          setRawIndicators([]);
+          setAvailableYears([]);
           setData([]);
         }
-      } catch (error) {
-        console.log("Fetch error:", error);
-        setAvailableYears([]);
-        setData([]);
       }
     };
     fetchData();
-  }, [language, info.chartID, info.names, info.colors, year]);
+    return () => controller.abort();
+  }, [info.chartID]);
+
+  useEffect(() => {
+    if (!year || rawIndicators.length === 0 || availableYears.length === 0) {
+      setData([]);
+      return;
+    }
+
+    const yearKey = `y_${year}`;
+    const children = info.names
+      .map(({ code, name_en, name_ge }, index) => {
+        const matchingRawData = rawIndicators.find(
+          (entry) => entry.legend_code === code
+        );
+        const nameKey = language === "en" ? name_en : name_ge;
+        return {
+          name: nameKey,
+          value: matchingRawData?.[yearKey] || 0,
+          color: info.colors[index] || "#8884d8",
+        };
+      })
+      .filter((entry) => entry.value > 0);
+
+    setData([{ children }]);
+  }, [rawIndicators, availableYears, year, language, info.names, info.colors]);
 
   const CustomTooltip = ({ active, payload }) => {
     if (!active || !payload || !payload.length) return null;
